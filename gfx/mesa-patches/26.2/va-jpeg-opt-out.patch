@@ -1,0 +1,22 @@
+--- a/src/gallium/auxiliary/vl/vl_codec.c
++++ b/src/gallium/auxiliary/vl/vl_codec.c
+@@ -27,6 +27,7 @@
+ #include "pipe/p_video_codec.h"
+ 
+ #include "vl_codec.h"
++#include <stdlib.h>
+ 
+ bool vl_codec_supported(struct pipe_screen *screen,
+                         enum pipe_video_profile profile,
+@@ -43,7 +44,10 @@
+       }
+    }
+    if (profile == PIPE_VIDEO_PROFILE_JPEG_BASELINE) {
+-      if (!VIDEO_CODEC_JPEGDEC)
++      /* Churro: CHURRO_VA_NO_JPEG (set for the camera HAL only) hides JPEG decode, so the camera
++       * decodes its MJPEG frames in software. radeonsi's VCN JPEG path takes write permission
++       * faults on the camera's buffers (Radeon 780M: ring reset, Mesa aborts the HAL). */
++      if (!VIDEO_CODEC_JPEGDEC || getenv("CHURRO_VA_NO_JPEG"))
+          return false;
+    }
+    if (profile == PIPE_VIDEO_PROFILE_VP9_PROFILE0 ||

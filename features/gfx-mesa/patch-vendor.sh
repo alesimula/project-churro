@@ -60,6 +60,12 @@ for rc in "$V"/etc/init/android.hardware.camera.provider-usb-service.android-des
   [ -f "$rc" ] || continue
   c=$(sed '/^service /a\    setenv NOUVEAU_USE_ZINK false' "$rc"); printf '%s\n' "$c" > "$rc"
 done
+# MJPEG in software for the camera: radeonsi's VCN JPEG decode took write permission faults on
+# the camera's buffers (Radeon 780M: jpeg_dec ring reset, Mesa aborted the camera HAL), so the
+# camera HAL doesn't see Mesa's JPEG decode (va-jpeg-opt-out.patch; no Mesa JPEG elsewhere:
+# nouveau has none, Intel's native stack uses iHD). Video decode (cros-codecs) keeps VA.
+rc=$V/etc/init/android.hardware.camera.provider-usb-service.android-desktop.rc
+if [ -f "$rc" ]; then c=$(sed '/^service /a\    setenv CHURRO_VA_NO_JPEG 1' "$rc"); printf '%s\n' "$c" > "$rc"; fi
 # Camera effects (portrait relight, background blur, face retouch; VcEffects): Google's config runs
 # their models on the NPU, which only Googlebooks have and which is off here (intel_vpu blocked,
 # churro.sh); LiteRT's NPU compile then fails, SetEffect stalls and the camera HAL aborts on every

@@ -1,0 +1,15 @@
+--- a/src/gallium/frontends/va/context.c
++++ b/src/gallium/frontends/va/context.c
+@@ -296,7 +296,11 @@
+                      config->profile, config->entrypoint,
+                      PIPE_VIDEO_CAP_MAX_HEIGHT);
+ 
+-      if (picture_width < min_supported_width || picture_height < min_supported_height ||
++      /* Churro: a decode context below the minimum is a placeholder - no decoder is created
++       * here (create_decoder), and the real size comes with the stream. cros-codecs (Android's
++       * c2 VA-API decoders) creates its first context at 16x16 before parsing the sequence and
++       * aborts on the error; radeonsi's minimum is 64x64 (Intel's iHD accepts it). */
++      if ((!is_decode && (picture_width < min_supported_width || picture_height < min_supported_height)) ||
+           picture_width > max_supported_width || picture_height > max_supported_height)
+          return VA_STATUS_ERROR_RESOLUTION_NOT_SUPPORTED;
+    }
